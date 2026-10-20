@@ -173,7 +173,9 @@ agent_start() {
   . "$env" >|/dev/null
 }
 
-agent_load_env
+# Keep a forwarded/working agent if we have one; otherwise use the local one.
+ssh-add -l >/dev/null 2>&1
+[ $? = 2 ] && agent_load_env
 
 # agent_run_state: 0=agent running w/ key; 1=agent w/o key; 2=agent not running
 agent_run_state=$(

@@ -30,6 +30,7 @@ done
 files=(
   .bashrc
   .bash_aliases
+  .ssh/rc
   .tmux.conf
 )
 
@@ -53,6 +54,8 @@ for file in "${files[@]}"; do
     echo "back $file: existing file moved to $backup"
   fi
 
+  # Parent dirs like ~/.ssh may not exist yet; sshd requires ~/.ssh be 700.
+  mkdir -p -m 700 "$(dirname "$dest")"
   ln -s "$src" "$dest"
   echo "link $file: $dest -> $src"
 done
