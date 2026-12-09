@@ -146,21 +146,22 @@ export EDITOR="nvim"
 # Make our bash readline edit mode vim-motions.
 set -o vi
 
-env=~/.ssh/agent.env
+# The local agent listens at a fixed path, so processes that never source this
+# file can reach it (e.g. via IdentityAgent in ~/.ssh/config).
+agent_sock=~/.ssh/agent.sock
 
-agent_load_env() { test -f "$env" && . "$env" >|/dev/null; }
-
+# Start a local agent at the fixed path, replacing a dead socket left behind.
 agent_start() {
-  (
+  rm -f "$agent_sock"
+  eval "$(
     umask 077
-    ssh-agent >|"$env"
-  )
-  . "$env" >|/dev/null
+    ssh-agent -a "$agent_sock"
+  )" >|/dev/null
 }
 
 # Keep a forwarded/working agent if we have one; otherwise use the local one.
 ssh-add -l >/dev/null 2>&1
-[ $? = 2 ] && agent_load_env
+[ $? = 2 ] && export SSH_AUTH_SOCK="$agent_sock"
 
 # agent_run_state: 0=agent running w/ key; 1=agent w/o key; 2=agent not running
 agent_run_state=$(
@@ -175,7 +176,7 @@ elif [ "$SSH_AUTH_SOCK" ] && [ $agent_run_state = 1 ]; then
   ssh-add
 fi
 
-unset env
+unset agent_sock
 
 function gta() {
   eval "$@" || return
